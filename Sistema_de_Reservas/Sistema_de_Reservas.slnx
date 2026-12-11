@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="hello world/Sistema_de_Reservas.csproj" />
+  <Project Path="SalonEventos.Api/SalonEventos.Api.csproj" Id="8b270183-6b9e-4b4a-b878-25c4338eed9b" />
 </Solution>

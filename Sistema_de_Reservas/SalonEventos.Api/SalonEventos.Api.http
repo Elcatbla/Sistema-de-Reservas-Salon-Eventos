@@ -1,0 +1,37 @@
+@SalonEventos.Api_HostAddress = http://localhost:5159
+
+GET {{SalonEventos.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+### Listar salones
+GET https://localhost:7083/api/Salones
+Accept: application/json
+
+### salón en SalonEventosDb
+POST https://localhost:7083/api/Salones
+Content-Type: application/json
+
+{
+  "nombre": "Salón Esmeralda",
+  "capacidad": 120,
+  "precioBase": 1500.00
+}
+
+### Listar reservas
+GET https://localhost:7083/api/Reservas
+Accept: application/json
+
+###  reserva 
+POST https://localhost:7083/api/Reservas
+Content-Type: application/json
+
+{ 
+  "clienteId": 1,
+  "salonId": 1,
+  "eventoId": 1,
+  "fechaReserva": "2026-12-20T00:00:00",
+  "montoPagado": 500.00,
+  "estadoPago": "Anticipo"
+} 
