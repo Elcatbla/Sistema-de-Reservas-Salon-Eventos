@@ -9,7 +9,7 @@ Accept: application/json
 GET https://localhost:7083/api/Salones
 Accept: application/json
 
-### salón en SalonEventosDb
+### Crear salón en SalonEventosDb
 POST https://localhost:7083/api/Salones
 Content-Type: application/json
 
@@ -19,19 +19,47 @@ Content-Type: application/json
   "precioBase": 1500.00
 }
 
+### Listar clientes
+GET https://localhost:7083/api/Clientes
+Accept: application/json
+
+### cliente en SalonEventosDb
+POST https://localhost:7083/api/Clientes
+Content-Type: application/json
+
+{
+  "nombre": "Ana Gómez",
+  "telefono": "809-555-0144",
+  "correo": "ana.gomez@correo.com"
+}
+
+### Listar eventos
+GET https://localhost:7083/api/Eventos
+Accept: application/json
+
+### evento en SalonEventosDb
+POST https://localhost:7083/api/Eventos
+Content-Type: application/json
+
+{
+  "tipoEvento": "Cumpleaños",
+  "cantidadInvitados": 60,
+  "costoEvento": 1200.00
+}
+
 ### Listar reservas
 GET https://localhost:7083/api/Reservas
 Accept: application/json
 
-###  reserva 
+### reserva
 POST https://localhost:7083/api/Reservas
 Content-Type: application/json
 
-{ 
+{
   "clienteId": 1,
   "salonId": 1,
   "eventoId": 1,
   "fechaReserva": "2026-12-20T00:00:00",
   "montoPagado": 500.00,
   "estadoPago": "Anticipo"
-} 
+}
