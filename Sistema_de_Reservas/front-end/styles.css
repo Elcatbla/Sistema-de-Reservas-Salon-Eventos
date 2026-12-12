@@ -110,3 +110,7 @@ td.row-actions { display:flex; gap:8px; justify-content:flex-end; }
   .panel { padding:18px; }
 }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+
+/* Aviso previo en el formulario de reservas */
+.hint { grid-column:1/-1; padding:12px 16px; border-radius:12px; border:1px solid #ecd49b; border-left:4px solid #c58a00; background:#fff8e6; color:#6b4a00; font-size:.92rem; animation:aparecer .2s ease-out; }
+.hint ul { margin:6px 0 0 18px; padding:0; }

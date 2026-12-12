@@ -1,12 +1,8 @@
-// ============================================================
-// Lógica de la interfaz: navegación, tablas y formularios (CRUD).
-// ============================================================
 (function () {
   const $ = (id) => document.getElementById(id);
   const money = (n) => (n == null || n === "" ? "" : Number(n).toLocaleString("es-DO", { style: "currency", currency: "DOP" }));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // Convierte ISO -> valor para <input type="datetime-local"> (hora local)
   function isoToLocalInput(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -47,9 +43,10 @@
     Reservas: {
       label: "Reservas", singular: "reserva", nuevo: "Nueva",
       fields: [
-        { key: "clienteId", label: "Cliente", type: "select", ref: "Clientes", refLabel: (c) => `${c.nombre} (#${c.id})`, required: true },
-        { key: "salonId", label: "Salón", type: "select", ref: "Salones", refLabel: (s) => `${s.nombre} (#${s.id})`, required: true },
-        { key: "eventoId", label: "Evento", type: "select", ref: "Eventos", refLabel: (e) => `${e.tipoEvento} (#${e.id})`, required: true },
+        // refLabel = texto en la lista desplegable; refName = texto corto en la tabla. El valor enviado sigue siendo el id real.
+        { key: "clienteId", label: "Cliente", type: "select", ref: "Clientes", refLabel: (c) => c.nombre, refName: (c) => c.nombre, required: true },
+        { key: "salonId", label: "Salón", type: "select", ref: "Salones", refLabel: (s) => `${s.nombre} (capacidad ${s.capacidad})`, refName: (s) => s.nombre, required: true },
+        { key: "eventoId", label: "Evento", type: "select", ref: "Eventos", refLabel: (e) => `${e.tipoEvento} (${e.cantidadInvitados} invitados)`, refName: (e) => e.tipoEvento, required: true },
         { key: "fechaReserva", label: "Fecha de reserva", type: "datetime", required: true, format: fmtDate },
         { key: "montoPagado", label: "Monto pagado", type: "number", required: true, min: 0, step: "0.01", format: money },
         { key: "estadoPago", label: "Estado de pago", type: "text", required: true, list: true, badge: true }
@@ -154,7 +151,7 @@
     const warn = sec.fields.some((f) => f.type === "select" && !(state.refs[f.ref] || []).length)
       ? `<p class="empty" style="grid-column:1/-1">Para crear una reserva primero debe existir al menos un cliente, un salón y un evento.</p>` : "";
 
-    $("form").innerHTML = `${inputs}${warn}
+    $("form").innerHTML = `${inputs}${warn}<div id="hint" class="hint" role="status" hidden></div>
       <div class="actions">
         <button class="btn" type="submit">${editing ? "Guardar cambios" : "Crear"}</button>
         ${editing ? `<button class="btn ghost" type="button" id="cancel">Cancelar</button>` : ""}
@@ -177,7 +174,7 @@
         let v = r[f.key];
         if (f.type === "select") {
           const o = (state.refs[f.ref] || []).find((x) => x.id === v);
-          return `<td>${esc(o ? f.refLabel(o).replace(/\s*\(#\d+\)$/, "") : `#${v}`)}</td>`;
+          return `<td>${esc(o ? f.refName(o) : "(eliminado)")}</td>`;
         }
         if (f.badge) {
           const cls = String(v ?? "").toLowerCase().replace(/[^a-z]/g, "");
@@ -192,6 +189,45 @@
         </td></tr>`;
     }).join("");
     $("table").innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+  }
+
+  // ---------- Validaciones de reserva (aviso previo; el servidor valida igual) ----------
+  function validateReserva(dto) {
+    const msgs = [];
+    const salon = (state.refs.Salones || []).find((s) => s.id === dto.salonId);
+    const evento = (state.refs.Eventos || []).find((e) => e.id === dto.eventoId);
+
+    if (salon && evento && evento.cantidadInvitados > salon.capacidad) {
+      msgs.push(
+        `Capacidad: el evento "${evento.tipoEvento}" tiene ${evento.cantidadInvitados} invitados y el salón "${salon.nombre}" solo admite ${salon.capacidad} personas. Elige un salón con más capacidad o reduce los invitados del evento.`
+      );
+    }
+
+    if (salon && dto.fechaReserva) {
+      const dia = new Date(dto.fechaReserva).toDateString();
+      const choque = state.rows.find(
+        (r) => r.salonId === dto.salonId && r.id !== state.editingId && new Date(r.fechaReserva).toDateString() === dia
+      );
+      if (choque) {
+        const fecha = new Date(dto.fechaReserva).toLocaleDateString("es-DO", { dateStyle: "long" });
+        msgs.push(`Disponibilidad: el salón "${salon.nombre}" ya está reservado el ${fecha}. Elige otra fecha u otro salón.`);
+      }
+    }
+    return msgs;
+  }
+
+  function updateHint() {
+    const hint = $("hint");
+    if (!hint || state.current !== "Reservas") return;
+    const get = (k) => $("f_" + k).value;
+    const dto = {
+      salonId: get("salonId") ? Number(get("salonId")) : null,
+      eventoId: get("eventoId") ? Number(get("eventoId")) : null,
+      fechaReserva: localInputToIso(get("fechaReserva"))
+    };
+    const msgs = validateReserva(dto);
+    hint.hidden = !msgs.length;
+    hint.innerHTML = msgs.length ? `<strong>No se podrá guardar así:</strong><ul>${msgs.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : "";
   }
 
   // ---------- Eventos ----------
@@ -212,6 +248,13 @@
     clearAlert();
     if (!$("form").reportValidity()) return;
     const dto = readForm();
+    if (state.current === "Reservas") {
+      const problemas = validateReserva(dto);
+      if (problemas.length) {
+        showError({ message: "No se puede guardar la reserva.", details: problemas });
+        return;
+      }
+    }
     const editing = state.editingId != null;
     setLoading(true);
     try {
@@ -269,6 +312,7 @@
       if (b) loadSection(b.dataset.sec);
     });
     $("form").addEventListener("submit", onSubmit);
+    $("form").addEventListener("change", updateHint);
     $("form").addEventListener("click", (e) => {
       if (e.target.id === "cancel") { state.editingId = null; clearAlert(); renderForm(); }
     });

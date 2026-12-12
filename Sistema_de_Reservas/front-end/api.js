@@ -1,6 +1,3 @@
-// ============================================================
-// Servicio HTTP: único lugar que habla con la API.
-// ============================================================
 (function () {
   class ApiError extends Error {
     constructor(message, status, details) {
@@ -10,7 +7,7 @@
     }
   }
 
-  // Convierte cualquier cuerpo de error 400 (ProblemDetails, ValidationProblem, texto, arreglo) en mensajes.
+
   function extractMessages(body) {
     if (!body) return [];
     if (typeof body === "string") return [body];
